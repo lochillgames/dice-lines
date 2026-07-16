@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="Dice Lines – ein taktisches Würfel- und Ankreuzspiel für Solo und Pass-and-Play." />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="app-icon-1024.png" type="image/png" />
+  <title>Dice Lines</title>
+  <style>
+    :root{
+      --bg:#eef2f7;--surface:#ffffff;--surface2:#f8fafc;--text:#0f172a;--muted:#64748b;
+      --border:#dbe3ee;--accent:#2563eb;--accent2:#1d4ed8;--good:#16a34a;--bad:#dc2626;
+      --shadow:0 14px 40px rgba(15,23,42,.12);--radius:22px;
+      --red:#ef5350;--yellow:#f5b942;--green:#20a67a;--blue:#5968d8;
+    }
+    [data-theme="dark"]{
+      --bg:#07101f;--surface:#101a2b;--surface2:#162237;--text:#edf4ff;--muted:#a8b5ca;
+      --border:#293852;--accent:#60a5fa;--accent2:#3b82f6;--shadow:0 18px 48px rgba(0,0,0,.34);
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;min-height:100%;font-family:Inter,ui-rounded,"SF Pro Display",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
+    body{overscroll-behavior:none}
+    button,input,select{font:inherit}
+    button{border:0;cursor:pointer}
+    .app{min-height:100dvh;display:flex;flex-direction:column}
+    .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px max(16px,env(safe-area-inset-left));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(16px);border-bottom:1px solid color-mix(in srgb,var(--border) 75%,transparent)}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:-.02em}
+    .brand-icon{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:#0b1220 url("app-icon-1024.png") center/cover no-repeat;box-shadow:0 8px 20px rgba(37,99,235,.28);color:transparent}
+    .brand-icon img{width:100%;height:100%;display:block;object-fit:cover;border-radius:inherit;position:relative;z-index:1}
+    .top-actions{display:flex;gap:8px}
+    .icon-btn{width:42px;height:42px;border-radius:14px;background:var(--surface);color:var(--text);border:1px solid var(--border);display:grid;place-items:center;font-size:20px}
+    main{width:min(980px,100%);margin:0 auto;padding:18px 14px calc(32px + env(safe-area-inset-bottom));flex:1}
+    .screen{display:none}.screen.active{display:block}
+    .hero{padding:18px 2px 8px}
+    .hero.hero-icon-only{display:flex;justify-content:center;align-items:center;padding:8px 2px 18px}
+    .hero-app-icon,.hero-app-card{width:min(46vw,200px);aspect-ratio:1;border-radius:28px;padding:10px;background:linear-gradient(145deg,rgba(255,255,255,.68),rgba(255,255,255,.22));box-shadow:0 24px 60px rgba(37,99,235,.16), inset 0 1px 0 rgba(255,255,255,.7)}
+    .hero-app-icon img,.hero-app-card img{width:100%;height:100%;display:block;object-fit:cover;border-radius:22px}
+    .hero h1{font-size:clamp(34px,8vw,62px);line-height:.96;letter-spacing:-.055em;margin:12px 0 14px}
+    .hero p{margin:0;color:var(--muted);font-size:17px;line-height:1.5;max-width:680px}
+    .grid{display:grid;gap:14px}.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+    .mode-card{position:relative;text-align:left;min-height:170px;overflow:hidden;transition:.18s transform,.18s border-color}
+    .mode-card:active{transform:scale(.985)}
+    .mode-card.selected{border:2px solid var(--accent);padding:17px}
+    .mode-card h3{font-size:23px;margin:8px 0}.mode-card p{color:var(--muted);line-height:1.45;margin:0;max-width:80%}
+    .mode-emoji{font-size:38px}.mode-check{position:absolute;right:16px;top:16px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:white;display:none;place-items:center}.selected .mode-check{display:grid}
+    .section-title{font-size:14px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:800;margin:24px 4px 10px}
+    .form-row{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+    label{font-size:13px;font-weight:800;color:var(--muted);display:block;margin:0 0 7px 3px}
+    input,select{width:100%;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:13px 14px;outline:none}
+    input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+    .primary,.secondary,.ghost,.danger{min-height:50px;border-radius:16px;padding:0 18px;font-weight:850;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+    .primary{background:var(--accent);color:white;box-shadow:0 10px 24px color-mix(in srgb,var(--accent) 28%,transparent)}
+    .primary:active{background:var(--accent2)}.primary:disabled{opacity:.45;box-shadow:none;cursor:not-allowed}
+    .secondary{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+    .ghost{background:transparent;color:var(--muted)}
+    .danger{background:color-mix(in srgb,var(--bad) 13%,var(--surface));color:var(--bad);border:1px solid color-mix(in srgb,var(--bad) 28%,var(--border))}
+    .wide{width:100%}.button-row{display:flex;gap:10px;flex-wrap:wrap}.button-row>*{flex:1}
+    .setup-actions{margin-top:18px}
+    .game-head{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;margin-bottom:12px}
+    .phase-card{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 18%,var(--surface)),var(--surface));border:1px solid color-mix(in srgb,var(--accent) 28%,var(--border));border-radius:20px;padding:15px 16px}
+    .phase-kicker{font-size:12px;text-transform:uppercase;letter-spacing:.11em;font-weight:900;color:var(--accent)}
+    .phase-title{font-size:20px;font-weight:900;margin-top:4px}.phase-help{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.4}
+    .turn-pill{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:12px 14px;text-align:right;min-width:116px}.turn-pill small{display:block;color:var(--muted);font-weight:700}.turn-pill strong{display:block;font-size:18px;margin-top:2px}
+    .players-strip{display:flex;gap:9px;overflow-x:auto;padding:2px 2px 11px;scrollbar-width:none}.players-strip::-webkit-scrollbar{display:none}
+    .player-chip{min-width:145px;flex:0 0 auto;background:var(--surface);border:1px solid var(--border);border-radius:17px;padding:10px 12px}
+    .player-chip.active{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 16%,transparent)}
+    .chip-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.chip-name{font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chip-score{font-size:18px;font-weight:950}.chip-sub{font-size:12px;color:var(--muted);margin-top:3px}
+    .dice-area{display:grid;grid-template-columns:1.25fr .75fr;gap:12px;margin-bottom:12px}
+    .dice-panel,.action-panel{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:14px}
+    .dice-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+    .die{aspect-ratio:1;border-radius:16px;display:grid;place-items:center;position:relative;font-size:28px;font-weight:950;border:2px solid rgba(15,23,42,.1);box-shadow:inset 0 -4px 0 rgba(0,0,0,.08)}
+    .die.white{background:#fff;color:#111827}.die.red{background:var(--red);color:#fff}.die.yellow{background:var(--yellow);color:#3a2900}.die.green{background:var(--green);color:#fff}.die.blue{background:var(--blue);color:#fff}.die.closed{filter:grayscale(1);opacity:.25}
+    .dice-grid{perspective:700px}.die.rolling{animation:diceRoll .54s cubic-bezier(.36,.07,.19,.97) infinite;filter:saturate(1.12) brightness(1.06);box-shadow:0 18px 34px rgba(15,23,42,.22),inset 0 -4px 0 rgba(0,0,0,.08);will-change:transform}.die.rolling:nth-child(2){animation-delay:-.09s}.die.rolling:nth-child(3){animation-delay:-.18s}.die.rolling:nth-child(4){animation-delay:-.27s}.die.rolling:nth-child(5){animation-delay:-.36s}.die.rolling:nth-child(6){animation-delay:-.45s}@keyframes diceRoll{0%{transform:translate3d(0,0,0) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)}22%{transform:translate3d(-3px,-10px,0) rotateX(95deg) rotateY(-55deg) rotateZ(-14deg) scale(1.07)}45%{transform:translate3d(4px,3px,0) rotateX(185deg) rotateY(80deg) rotateZ(12deg) scale(.95)}68%{transform:translate3d(-2px,-8px,0) rotateX(270deg) rotateY(145deg) rotateZ(-9deg) scale(1.05)}84%{transform:translate3d(2px,2px,0) rotateX(330deg) rotateY(210deg) rotateZ(7deg) scale(.98)}100%{transform:translate3d(0,0,0) rotateX(360deg) rotateY(270deg) rotateZ(0deg) scale(1)}}
+    .sum-box{display:flex;align-items:center;justify-content:space-between;background:var(--surface2);border:1px solid var(--border);padding:10px 12px;border-radius:14px;margin-top:10px}.sum-box span{color:var(--muted);font-size:13px;font-weight:800}.sum-box strong{font-size:23px}
+    .action-panel{display:flex;flex-direction:column;gap:9px;justify-content:center}.action-panel .primary,.action-panel .secondary{width:100%}
+    .board-card{background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:14px;box-shadow:var(--shadow)}
+    .board-header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:12px}.board-header h2{font-size:21px;margin:0}.board-header p{font-size:12px;color:var(--muted);margin:3px 0 0}.score-big{text-align:right}.score-big span{font-size:11px;color:var(--muted);display:block}.score-big strong{font-size:26px}
+    .rows{display:flex;flex-direction:column;gap:9px}
+    .number-row{display:grid;grid-template-columns:34px repeat(11,minmax(29px,1fr)) 38px;gap:5px;align-items:center;padding:7px;border-radius:16px;background:var(--surface2);border:1px solid var(--border);overflow-x:auto}
+    .row-badge{width:28px;height:28px;border-radius:9px;color:white;display:grid;place-items:center;font-weight:950;position:sticky;left:0;z-index:2}.row-badge.yellow{color:#3a2900}
+    .cell{min-width:29px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--border);font-weight:850;color:var(--text);position:relative}
+    .cell.available{}
+    .cell.marked{color:white;border-color:transparent}.row-red .cell.marked{background:var(--red)}.row-yellow .cell.marked{background:var(--yellow);color:#392800}.row-green .cell.marked{background:var(--green)}.row-blue .cell.marked{background:var(--blue)}
+    .cell.marked::after{content:"×";font-size:25px;font-weight:950}.cell.marked span{display:none}
+    .cell.blocked{opacity:.28}.cell.lock-edge{font-size:18px}.cell.lock-edge.ready{outline:3px solid color-mix(in srgb,var(--good) 42%,transparent);border-color:var(--good)}.cell.global-locked{background:color-mix(in srgb,var(--muted) 18%,var(--surface));opacity:.55}
+    .misses{display:flex;align-items:center;gap:7px;margin-top:12px;padding:11px 12px;border-radius:15px;background:var(--surface2);border:1px solid var(--border)}.misses strong{font-size:13px;margin-right:auto}.miss-dot{width:24px;height:24px;border-radius:8px;border:2px solid var(--border);display:grid;place-items:center;font-weight:950}.miss-dot.used{background:var(--bad);border-color:var(--bad);color:white}
+    .log{margin-top:12px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:13px}.log h3{font-size:13px;margin:0 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}.log-list{display:flex;flex-direction:column;gap:7px;max-height:138px;overflow:auto}.log-item{font-size:13px;line-height:1.35;padding:8px 10px;border-radius:11px;background:var(--surface2)}
+    .modal-backdrop{position:fixed;inset:0;background:rgba(2,8,23,.7);backdrop-filter:blur(8px);z-index:50;display:none;align-items:flex-end;justify-content:center;padding:16px}.modal-backdrop.show{display:flex}
+    .modal{width:min(560px,100%);max-height:min(88dvh,780px);overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:28px;padding:20px;box-shadow:0 28px 80px rgba(0,0,0,.35);animation:slideUp .22s ease-out}@keyframes slideUp{from{transform:translateY(20px);opacity:0}}
+    .modal h2{font-size:26px;margin:0 0 8px}.modal p{color:var(--muted);line-height:1.5}.modal .rules{display:grid;gap:10px}.rule{display:grid;grid-template-columns:36px 1fr;gap:10px;background:var(--surface2);border:1px solid var(--border);border-radius:15px;padding:11px}.rule-icon{font-size:23px}.rule strong{display:block}.rule span{display:block;color:var(--muted);font-size:13px;margin-top:3px;line-height:1.4}
+    .results{display:grid;gap:10px;margin:14px 0}.result-row{display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center;padding:12px;border-radius:15px;background:var(--surface2);border:1px solid var(--border)}.result-row.winner{border-color:#f59e0b;background:color-mix(in srgb,#f59e0b 11%,var(--surface2))}.place{font-size:22px;font-weight:950}.result-name{font-weight:900}.result-detail{font-size:12px;color:var(--muted)}.result-score{font-size:22px;font-weight:950}
+    .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);z-index:90;background:#111827;color:white;padding:11px 15px;border-radius:14px;font-weight:750;font-size:13px;opacity:0;pointer-events:none;transition:.2s;max-width:calc(100vw - 30px);text-align:center}.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+    .privacy{position:fixed;inset:0;background:var(--bg);z-index:45;display:none;place-items:center;padding:24px;text-align:center}.privacy.show{display:grid}.privacy-box{max-width:480px}.privacy-emoji{font-size:62px}.privacy h2{font-size:32px;margin:12px 0 8px}.privacy p{color:var(--muted);line-height:1.5}
+    .footer-note{text-align:center;color:var(--muted);font-size:12px;margin:20px 0 4px}
+    @media(max-width:720px){
+      .grid.two,.dice-area,.form-row{grid-template-columns:1fr}.mode-card{min-height:145px}.dice-area{gap:10px}.action-panel{display:grid;grid-template-columns:1fr 1fr}.action-panel .primary:first-child{grid-column:1/-1}.number-row{grid-template-columns:30px repeat(11,31px) 35px}.game-head{grid-template-columns:1fr}.turn-pill{text-align:left;display:flex;justify-content:space-between;align-items:center}.turn-pill small,.turn-pill strong{display:inline}.board-card{padding:11px}.cell{height:36px}.dice-grid{grid-template-columns:repeat(6,1fr)}.die{border-radius:12px;font-size:21px}.sum-box{margin-top:8px}.topbar{padding-top:max(10px,env(safe-area-inset-top))}
+    }
+    @media(max-width:430px){main{padding-left:10px;padding-right:10px}.card{padding:15px}.hero h1{font-size:45px}.dice-panel{padding:11px}.number-row{gap:4px;padding:6px}.cell{min-width:28px;width:28px}.row-badge{width:26px}.action-panel{padding:11px}.primary,.secondary,.ghost,.danger{padding:0 12px}}
+
+
+    /* Premium App-Store presentation */
+    body{background:
+      radial-gradient(circle at 12% -8%,rgba(96,165,250,.22),transparent 34%),
+      radial-gradient(circle at 88% 2%,rgba(168,85,247,.18),transparent 30%),
+      radial-gradient(circle at 50% 110%,rgba(32,166,122,.12),transparent 34%),var(--bg)}
+    body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.22;background-image:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(to bottom,black,transparent 78%)}
+    .topbar{padding-top:max(12px,env(safe-area-inset-top));background:color-mix(in srgb,var(--surface) 73%,transparent);box-shadow:0 8px 30px rgba(15,23,42,.06)}
+    .brand{font-size:14px;letter-spacing:.12em}.brand-icon{position:relative;overflow:hidden;background:#0b1220 url("app-icon-1024.png") center/cover no-repeat;box-shadow:0 10px 30px rgba(79,70,229,.42)}
+    .brand-icon::after{content:"";position:absolute;inset:-40%;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.55),transparent 70%);transform:translateX(-70%) rotate(12deg);animation:brandShine 5s ease-in-out infinite}@keyframes brandShine{45%,100%{transform:translateX(70%) rotate(12deg)}}
+    .icon-btn{background:color-mix(in srgb,var(--surface) 82%,transparent);backdrop-filter:blur(18px);box-shadow:0 8px 24px rgba(15,23,42,.08);transition:transform .18s ease,border-color .18s ease}.icon-btn:active{transform:scale(.9)}
+    .hero{position:relative;padding:20px 6px 6px;display:grid;place-items:center}.hero::after{content:"";position:absolute;right:1%;top:24px;width:150px;height:150px;border-radius:44px;background:linear-gradient(145deg,#38bdf8,#4f46e5 52%,#a855f7);filter:blur(2px);opacity:.13;transform:rotate(18deg);z-index:-1}.hero-app-card{width:min(44vw,182px);aspect-ratio:1;border-radius:34px;padding:10px;background:linear-gradient(145deg,rgba(255,255,255,.52),rgba(255,255,255,.12));border:1px solid color-mix(in srgb,var(--accent) 18%,var(--border));box-shadow:0 26px 50px rgba(15,23,42,.16),inset 0 1px rgba(255,255,255,.6);backdrop-filter:blur(14px)}.hero-app-card img{width:100%;height:100%;display:block;object-fit:cover;border-radius:26px}
+    .eyebrow{display:none}
+    .eyebrow-dot{display:none}
+    .hero h1{display:none}
+    .hero p{display:none}.card,.board-card,.dice-panel,.action-panel,.phase-card,.turn-pill,.player-chip{backdrop-filter:blur(20px);background:color-mix(in srgb,var(--surface) 91%,transparent)}
+    .mode-card{isolation:isolate;min-height:190px;padding:22px;background:linear-gradient(150deg,color-mix(in srgb,var(--surface) 96%,transparent),color-mix(in srgb,var(--accent) 5%,var(--surface)))}
+    .mode-card::before{content:"";position:absolute;width:150px;height:150px;border-radius:50%;right:-55px;bottom:-75px;background:var(--mode-glow,var(--accent));opacity:.12;filter:blur(4px);z-index:-1}.mode-card[data-mode="pass"]{--mode-glow:#a855f7}.mode-card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 42%,var(--border))}
+    .mode-emoji{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 18%,var(--surface)),color-mix(in srgb,#a855f7 15%,var(--surface)));box-shadow:inset 0 1px rgba(255,255,255,.35),0 12px 30px rgba(15,23,42,.1)}
+    .primary{background:linear-gradient(135deg,#0ea5e9 0%,#4f46e5 52%,#7c3aed 100%);box-shadow:0 14px 30px rgba(79,70,229,.28);position:relative;overflow:hidden}.primary::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent,rgba(255,255,255,.18),transparent);transform:translateX(-100%);transition:.5s}.primary:hover::after{transform:translateX(100%)}
+    .career-card{position:relative;overflow:hidden;padding:20px;background:linear-gradient(145deg,color-mix(in srgb,#172554 88%,var(--surface)),color-mix(in srgb,#4c1d95 72%,var(--surface)));color:white;border:1px solid rgba(255,255,255,.14);border-radius:26px;box-shadow:0 24px 55px rgba(30,41,59,.24)}
+    .career-card::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 85% 15%,rgba(255,255,255,.22),transparent 24%),linear-gradient(110deg,transparent 35%,rgba(255,255,255,.08),transparent 60%);pointer-events:none}
+    .career-top{display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative}.career-rank{display:flex;align-items:center;gap:12px}.level-orb{width:58px;height:58px;border-radius:19px;display:grid;place-items:center;font-weight:950;font-size:22px;background:linear-gradient(145deg,#38bdf8,#6366f1 55%,#c084fc);box-shadow:inset 0 1px rgba(255,255,255,.45),0 14px 30px rgba(0,0,0,.22)}
+    .career-kicker{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.66);font-weight:900}.career-title{font-size:22px;font-weight:950;margin-top:3px;letter-spacing:-.03em}.career-best{text-align:right}.career-best small{display:block;color:rgba(255,255,255,.6);font-weight:800}.career-best strong{font-size:30px}
+    .xp-line{height:9px;border-radius:99px;background:rgba(255,255,255,.13);overflow:hidden;margin:18px 0 7px;position:relative}.xp-fill{height:100%;border-radius:inherit;background:linear-gradient(90deg,#38bdf8,#c084fc);box-shadow:0 0 18px rgba(56,189,248,.5)}.xp-caption{display:flex;justify-content:space-between;color:rgba(255,255,255,.66);font-size:11px;font-weight:800}
+    .career-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px;position:relative}.career-stat{padding:11px;border-radius:15px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.09)}.career-stat strong{display:block;font-size:20px}.career-stat span{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.58);font-weight:850}
+    .career-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;position:relative}.career-action{min-height:46px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12);color:white;font-weight:850;font-size:12px}.career-action:active{background:rgba(255,255,255,.18)}
+    .die{border:1px solid rgba(255,255,255,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -6px 0 rgba(0,0,0,.1),0 12px 25px rgba(15,23,42,.14);text-shadow:0 2px 4px rgba(0,0,0,.12)}
+    .board-card{box-shadow:0 25px 60px rgba(15,23,42,.14)}
+    .cell.available{}
+    .modal-backdrop{align-items:center;background:rgba(3,7,18,.74);backdrop-filter:blur(16px)}.modal{border:1px solid color-mix(in srgb,var(--border) 74%,transparent);box-shadow:0 35px 90px rgba(0,0,0,.38);max-height:min(88dvh,820px);overflow:auto}
+    .modal-wide{width:min(720px,100%)}
+    .modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}.modal-head h2{margin:0}.modal-sub{color:var(--muted);line-height:1.45;margin:4px 0 0}.close-x{width:38px;height:38px;border-radius:12px;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-size:18px;flex:none}
+    .tutorial-visual{min-height:210px;border-radius:22px;display:grid;place-items:center;padding:22px;margin:8px 0 18px;background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 14%,var(--surface2)),color-mix(in srgb,#a855f7 10%,var(--surface2)));border:1px solid color-mix(in srgb,var(--accent) 18%,var(--border));overflow:hidden}.tutorial-icon{font-size:70px;filter:drop-shadow(0 14px 16px rgba(15,23,42,.16))}.tutorial-copy h3{font-size:25px;margin:0 0 8px}.tutorial-copy p{color:var(--muted);line-height:1.55;margin:0}.tutorial-progress{display:flex;gap:7px;justify-content:center;margin:18px 0}.tutorial-dot{width:8px;height:8px;border-radius:99px;background:var(--border);transition:.2s}.tutorial-dot.active{width:28px;background:var(--accent)}.tutorial-nav{display:grid;grid-template-columns:auto 1fr auto;gap:9px}.tutorial-nav button{min-width:96px}
+    .mini-dice{display:flex;gap:12px;align-items:center}.mini-die{width:64px;height:64px;border-radius:19px;display:grid;place-items:center;font-size:30px;font-weight:950;background:white;color:#111827;box-shadow:inset 0 -6px rgba(0,0,0,.08),0 16px 30px rgba(15,23,42,.16)}.mini-die.color{background:linear-gradient(145deg,#ef5350,#c026d3);color:white}.mini-plus{font-size:26px;font-weight:950;color:var(--muted)}
+    .mini-row{display:flex;gap:5px;align-items:center;max-width:100%;overflow:hidden}.mini-cell{width:35px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--border);font-weight:850;flex:none}.mini-cell.done{background:linear-gradient(145deg,#0ea5e9,#4f46e5);color:white;border:0}.mini-cell.skip{opacity:.28}.mini-lock{font-size:30px;margin-left:8px}
+    .achievement-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:14px 0}.summary-tile{padding:13px;border-radius:16px;background:var(--surface2);border:1px solid var(--border)}.summary-tile strong{display:block;font-size:23px}.summary-tile span{font-size:11px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+    .achievement-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.achievement-item{display:grid;grid-template-columns:48px 1fr;gap:11px;padding:13px;border-radius:18px;background:var(--surface2);border:1px solid var(--border);position:relative;overflow:hidden}.achievement-item.unlocked{background:linear-gradient(145deg,color-mix(in srgb,#f59e0b 12%,var(--surface)),color-mix(in srgb,var(--accent) 7%,var(--surface)));border-color:color-mix(in srgb,#f59e0b 38%,var(--border))}.achievement-icon{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;font-size:25px;background:var(--surface);border:1px solid var(--border);filter:grayscale(1);opacity:.55}.unlocked .achievement-icon{filter:none;opacity:1;box-shadow:0 10px 22px rgba(245,158,11,.18)}.achievement-item h4{margin:1px 0 3px;font-size:14px}.achievement-item p{margin:0;color:var(--muted);font-size:11px;line-height:1.35}.achievement-progress{height:5px;border-radius:99px;background:var(--border);overflow:hidden;margin-top:8px}.achievement-progress span{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#8b5cf6);border-radius:inherit}.achievement-count{font-size:10px;color:var(--muted);font-weight:800;margin-top:4px}
+    .score-list{display:flex;flex-direction:column;gap:8px}.score-entry{display:grid;grid-template-columns:42px 1fr auto;gap:11px;align-items:center;padding:12px;border-radius:17px;background:var(--surface2);border:1px solid var(--border)}.score-place{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-weight:950;background:var(--surface);border:1px solid var(--border)}.score-entry.top .score-place{background:linear-gradient(145deg,#fde68a,#f59e0b);color:#422006;border:0}.score-name{font-weight:900}.score-meta{font-size:11px;color:var(--muted);margin-top:3px}.score-value{font-size:25px;font-weight:950;text-align:right}.score-value small{display:block;font-size:9px;color:var(--muted);letter-spacing:.09em}.empty-state{text-align:center;padding:38px 18px;color:var(--muted)}.empty-state div{font-size:48px;margin-bottom:10px}
+    .result-extras{margin:12px 0}.result-banner{padding:13px 14px;border-radius:17px;background:linear-gradient(145deg,color-mix(in srgb,#f59e0b 15%,var(--surface2)),color-mix(in srgb,#8b5cf6 10%,var(--surface2)));border:1px solid color-mix(in srgb,#f59e0b 30%,var(--border));font-weight:850;line-height:1.45}.new-achievements{display:flex;gap:8px;overflow:auto;margin-top:9px}.new-badge{min-width:130px;padding:10px;border-radius:15px;background:var(--surface2);border:1px solid var(--border);font-size:12px;font-weight:850}.new-badge span{font-size:22px;display:block;margin-bottom:4px}
+    [hidden]{display:none!important}
+    @media(max-width:720px){.career-actions{grid-template-columns:1fr}.career-action{min-height:43px}.achievement-grid{grid-template-columns:1fr}.modal-wide{width:100%}}
+    @media(max-width:430px){.brand span{display:none}.top-actions{gap:5px}.icon-btn{width:38px;height:38px;border-radius:12px;font-size:17px}.hero-app-icon,.hero-app-card{width:min(56vw,168px)}.career-card{padding:16px}.career-title{font-size:19px}.career-best strong{font-size:26px}.career-stats{gap:6px}.career-stat{padding:9px}.career-stat strong{font-size:18px}.tutorial-visual{min-height:180px}.tutorial-nav{grid-template-columns:1fr 1fr}.tutorial-nav .ghost{grid-column:1/-1;grid-row:2}.achievement-summary{grid-template-columns:1fr 1fr}.achievement-summary .summary-tile:last-child{grid-column:1/-1}}
+
+    /* Performance, dark-mode and comfort refinements */
+    html[data-theme="dark"],body[data-theme="dark"]{color-scheme:dark;background:#050b16}
+    html[data-theme="light"],body[data-theme="light"]{color-scheme:light}
+    body[data-theme="dark"]{background:radial-gradient(circle at 14% -10%,rgba(59,130,246,.16),transparent 32%),radial-gradient(circle at 88% 0%,rgba(139,92,246,.12),transparent 28%),#050b16}
+    body[data-theme="dark"]::before{opacity:.07}
+    [data-theme="dark"] .topbar{background:rgba(8,15,29,.88);border-bottom-color:#23314a;box-shadow:0 10px 30px rgba(0,0,0,.28)}
+    [data-theme="dark"] .card,[data-theme="dark"] .board-card,[data-theme="dark"] .dice-panel,[data-theme="dark"] .action-panel,[data-theme="dark"] .phase-card,[data-theme="dark"] .turn-pill,[data-theme="dark"] .player-chip{background:#101a2b;box-shadow:0 16px 38px rgba(0,0,0,.24)}
+    [data-theme="dark"] .number-row,[data-theme="dark"] .sum-box,[data-theme="dark"] .log-item,[data-theme="dark"] input,[data-theme="dark"] select,[data-theme="dark"] .rule,[data-theme="dark"] .score-entry,[data-theme="dark"] .achievement-item{background:#142037}
+    [data-theme="dark"] option{background:#101a2b;color:#edf4ff}
+    [data-theme="dark"] .die.white{background:linear-gradient(145deg,#f8fafc,#cad5e5);color:#0f172a;border-color:#77869d;box-shadow:inset 0 -4px 0 rgba(15,23,42,.15),0 8px 20px rgba(0,0,0,.18)}
+    [data-theme="dark"] .cell{background:#0d1728;border-color:#2d3d58}
+    [data-theme="dark"] .cell.blocked{opacity:.38}
+    [data-theme="dark"] .modal{background:#0d1728;border-color:#2b3a54}
+    [data-theme="dark"] .privacy{background:#050b16}
+    .brand span{display:inline!important;font-weight:950;letter-spacing:.14em}
+    .hero.hero-icon-only,.brand-icon{display:none!important}
+    .comfort-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+    .career-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .screen.active{animation:screenIn .18s ease-out}@keyframes screenIn{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:none}}
+    .primary,.secondary,.ghost,.danger,.mode-card,.career-action,.icon-btn,.cell{transition:transform .12s ease,background-color .16s ease,border-color .16s ease,opacity .16s ease}
+    .primary:active,.secondary:active,.ghost:active,.danger:active,.career-action:active,.cell:active{transform:scale(.97)}
+    .die{contain:layout paint;transform:translateZ(0);backface-visibility:hidden}
+    .dice-grid{contain:layout paint}
+    @media(max-width:720px){
+      body::before{display:none}
+      .topbar,.card,.board-card,.dice-panel,.action-panel,.phase-card,.turn-pill,.player-chip{backdrop-filter:none!important}
+      .comfort-grid{grid-template-columns:1fr 1fr}
+    }
+    @media(max-width:430px){.comfort-grid{grid-template-columns:1fr}.career-actions{grid-template-columns:1fr 1fr}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+  </style>
+</head>
+<body>
+<div class="app" id="app" data-theme="light">
+  <header class="topbar">
+    <div class="brand"><span>DICE LINES</span></div>
+    <div class="top-actions">
+      <button class="icon-btn" id="tutorialBtn" aria-label="Tutorial" title="Tutorial">✦</button>
+      <button class="icon-btn" id="achievementsBtn" aria-label="Achievements" title="Achievements">🏆</button>
+      <button class="icon-btn" id="highscoresBtn" aria-label="Highscores" title="Highscores">★</button>
+      <button class="icon-btn" id="rulesBtn" aria-label="Regeln" title="Regeln">?</button>
+      <button class="icon-btn" id="themeBtn" aria-label="Darstellung wechseln" title="Darstellung wechseln">☾</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="screen active" id="startScreen">
+      <div class="section-title">Spielmodus</div>
+      <div class="grid two">
+        <button class="card mode-card selected" data-mode="solo">
+          <span class="mode-check">✓</span><div class="mode-emoji">🤖</div><h3>Solo</h3><p>Du gegen clevere KI-Gegner. Schnell, taktisch und jederzeit fortsetzbar.</p>
+        </button>
+        <button class="card mode-card" data-mode="pass">
+          <span class="mode-check">✓</span><div class="mode-emoji">👥</div><h3>Pass & Play</h3><p>2 bis 4 Personen teilen sich ein Gerät und spielen reihum.</p>
+        </button>
+      </div>
+
+      <div id="soloHub">
+        <div class="section-title">Solo-Karriere</div>
+        <div class="career-card">
+          <div class="career-top">
+            <div class="career-rank"><div class="level-orb" id="careerLevel">1</div><div><div class="career-kicker" id="careerRankLabel">Rookie</div><div class="career-title">Dice Lines Karriere</div></div></div>
+            <div class="career-best"><small>BESTSCORE</small><strong id="careerBest">0</strong></div>
+          </div>
+          <div class="xp-line"><div class="xp-fill" id="careerXpFill" style="width:0%"></div></div>
+          <div class="xp-caption"><span id="careerXpText">0 XP</span><span id="careerNextText">350 bis Level 2</span></div>
+          <div class="career-stats">
+            <div class="career-stat"><strong id="careerWins">0</strong><span>Siege</span></div>
+            <div class="career-stat"><strong id="careerGames">0</strong><span>Partien</span></div>
+            <div class="career-stat"><strong id="careerAchievements">0/12</strong><span>Erfolge</span></div>
+          </div>
+          <div class="career-actions">
+            <button class="career-action" id="careerAchievementsBtn">🏆 Achievements ansehen</button>
+            <button class="career-action" id="careerScoresBtn">★ Highscore-Rangliste</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">Einstellungen</div>
+      <div class="card">
+        <div id="soloSetup">
+          <div class="form-row">
+            <div><label for="soloName">Dein Name</label><input id="soloName" maxlength="14" value="Spieler" /></div>
+            <div><label for="aiCount">KI-Gegner</label><select id="aiCount"><option value="1">1 KI</option><option value="2">2 KI</option><option value="3" selected>3 KI</option></select></div>
+          </div>
+          <div style="margin-top:12px"><label for="difficulty">KI-Stärke</label><select id="difficulty"><option value="easy">Locker</option><option value="normal" selected>Ausgeglichen</option><option value="hard">Knifflig</option></select></div>
+        </div>
+        <div id="passSetup" hidden>
+          <div class="form-row">
+            <div><label for="humanCount">Personen</label><select id="humanCount"><option value="2">2 Personen</option><option value="3">3 Personen</option><option value="4" selected>4 Personen</option></select></div>
+            <div><label for="privacyToggle">Übergabeschutz</label><select id="privacyToggle"><option value="off">Aus</option><option value="on" selected>Ein</option></select></div>
+          </div>
+          <div id="nameFields" class="form-row" style="margin-top:12px"></div>
+        </div>
+        <div class="comfort-grid">
+          <div><label for="soundToggle">Soundeffekte</label><select id="soundToggle"><option value="on">Ein</option><option value="off">Aus</option></select></div>
+          <div><label for="hapticsToggle">Vibration</label><select id="hapticsToggle"><option value="on">Ein</option><option value="off">Aus</option></select></div>
+        </div>
+        <div class="setup-actions button-row">
+          <button class="secondary" id="continueBtn" hidden>Spiel fortsetzen</button>
+          <button class="primary" id="newGameBtn">Neues Spiel starten</button>
+        </div>
+      </div>
+      <div class="footer-note">Originales Fan-Projekt · keine Verbindung zu bestehenden Marken</div>
+    </section>
+
+    <section class="screen" id="gameScreen">
+      <div class="game-head">
+        <div class="phase-card">
+          <div class="phase-kicker" id="phaseKicker">Bereit</div>
+          <div class="phase-title" id="phaseTitle">Würfel starten</div>
+          <div class="phase-help" id="phaseHelp">Der aktive Spieler würfelt.</div>
+        </div>
+        <div class="turn-pill"><small>Aktiv</small><strong id="activeName">–</strong></div>
+      </div>
+
+      <div class="players-strip" id="playersStrip"></div>
+
+      <div class="dice-area">
+        <div class="dice-panel">
+          <div class="dice-grid" id="diceGrid"></div>
+          <div class="sum-box"><span>Neutrale Summe</span><strong id="neutralSum">–</strong></div>
+        </div>
+        <div class="action-panel">
+          <button class="primary" id="rollBtn">🎲 Würfeln</button>
+          <button class="secondary" id="passBtn" disabled>Weiter / Passen</button>
+          <button class="secondary" id="undoBtn" disabled>↶ Zug zurück</button>
+        </div>
+      </div>
+
+      <div class="board-card">
+        <div class="board-header">
+          <div><h2 id="boardName">Spieler</h2><p id="boardHint">Dein Zahlenblatt</p></div>
+          <div class="score-big"><span>PUNKTE</span><strong id="boardScore">0</strong></div>
+        </div>
+        <div class="rows" id="rows"></div>
+        <div class="misses" id="misses"></div>
+      </div>
+
+      <div class="log"><h3>Spielverlauf</h3><div class="log-list" id="logList"></div></div>
+      <div class="button-row" style="margin-top:12px"><button class="ghost" id="saveExitBtn">Speichern & beenden</button><button class="danger" id="restartBtn">Neustart</button></div>
+    </section>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="rulesModal">
+  <div class="modal">
+    <h2>So funktioniert Dice Lines</h2>
+    <p>Markiere Zahlen immer von links nach rechts. Übersprungene Felder bleiben dauerhaft gesperrt.</p>
+    <div class="rules">
+      <div class="rule"><div class="rule-icon">⚪</div><div><strong>Neutrale Summe</strong><span>Die beiden weissen Würfel werden addiert. Jeder Spieler darf diese Zahl in einer beliebigen offenen Reihe markieren.</span></div></div>
+      <div class="rule"><div class="rule-icon">🎨</div><div><strong>Farbige Summe</strong><span>Nur der aktive Spieler darf zusätzlich einen weissen Würfel mit einem farbigen Würfel kombinieren.</span></div></div>
+      <div class="rule"><div class="rule-icon">🔒</div><div><strong>Reihe schliessen</strong><span>Für das letzte Feld brauchst du zuvor mindestens sechs Markierungen in dieser Reihe. Eine geschlossene Reihe gibt Bonuspunkte.</span></div></div>
+      <div class="rule"><div class="rule-icon">✖</div><div><strong>Fehlwurf</strong><span>Markiert der aktive Spieler gar nichts, erhält er einen Fehlwurf. Vier Fehlwürfe beenden die Partie.</span></div></div>
+      <div class="rule"><div class="rule-icon">🏁</div><div><strong>Spielende</strong><span>Die Partie endet auch, sobald zwei Farbreihen geschlossen wurden. Viele Markierungen in derselben Reihe bringen überproportional viele Punkte.</span></div></div>
+    </div>
+    <button class="primary wide" id="closeRulesBtn" style="margin-top:16px">Verstanden</button>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="resultModal"><div class="modal"><h2 id="resultTitle">Partie beendet</h2><p id="resultText"></p><div class="results" id="results"></div><div class="result-extras" id="resultExtras"></div><div class="button-row"><button class="secondary" id="resultHomeBtn">Zum Menü</button><button class="primary" id="resultAgainBtn">Nochmals</button></div></div></div>
+
+<div class="modal-backdrop" id="tutorialModal">
+  <div class="modal modal-wide">
+    <div class="modal-head"><div><h2>Dice Lines Academy</h2><p class="modal-sub">In sechs kurzen Schritten bist du bereit für deine erste Partie.</p></div><button class="close-x" id="closeTutorialBtn" aria-label="Tutorial schliessen">×</button></div>
+    <div class="tutorial-visual" id="tutorialVisual"></div>
+    <div class="tutorial-copy"><h3 id="tutorialTitle"></h3><p id="tutorialText"></p></div>
+    <div class="tutorial-progress" id="tutorialProgress"></div>
+    <div class="tutorial-nav"><button class="secondary" id="tutorialBackBtn">Zurück</button><button class="ghost" id="tutorialSkipBtn">Überspringen</button><button class="primary" id="tutorialNextBtn">Weiter</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="achievementsModal">
+  <div class="modal modal-wide">
+    <div class="modal-head"><div><h2>Achievements</h2><p class="modal-sub">Alle Erfolge werden ausschliesslich im Solo-Modus gesammelt und lokal gespeichert.</p></div><button class="close-x" id="closeAchievementsBtn" aria-label="Achievements schliessen">×</button></div>
+    <div class="achievement-summary" id="achievementSummary"></div>
+    <div class="achievement-grid" id="achievementGrid"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="highscoresModal">
+  <div class="modal modal-wide">
+    <div class="modal-head"><div><h2>Solo Highscores</h2><p class="modal-sub">Deine besten zehn Resultate auf diesem Gerät.</p></div><button class="close-x" id="closeHighscoresBtn" aria-label="Highscores schliessen">×</button></div>
+    <div class="score-list" id="scoreList"></div>
+    <button class="ghost wide" id="clearScoresBtn" style="margin-top:12px">Highscores zurücksetzen</button>
+  </div>
+</div>
+
+<div class="privacy" id="privacyScreen"><div class="privacy-box"><div class="privacy-emoji">📱</div><h2 id="privacyTitle">Gerät weitergeben</h2><p id="privacyText">Bitte an den nächsten Spieler weitergeben.</p><button class="primary wide" id="privacyContinueBtn">Ich bin bereit</button></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+  const ROWS = [
+    {id:'red', label:'R', color:'red', nums:[2,3,4,5,6,7,8,9,10,11,12]},
+    {id:'yellow', label:'Y', color:'yellow', nums:[2,3,4,5,6,7,8,9,10,11,12]},
+    {id:'green', label:'G', color:'green', nums:[12,11,10,9,8,7,6,5,4,3,2]},
+    {id:'blue', label:'B', color:'blue', nums:[12,11,10,9,8,7,6,5,4,3,2]}
+  ];
+  const SAVE_KEY = 'diceLinesSaveV1';
+  const THEME_KEY = 'diceLinesTheme';
+  const PROFILE_KEY = 'diceLinesProfileV2';
+  const SCORES_KEY = 'diceLinesHighscoresV2';
+  const TUTORIAL_KEY = 'diceLinesTutorialSeenV1';
+  const SOUND_KEY = 'diceLinesSound';
+  const HAPTICS_KEY = 'diceLinesHaptics';
+  const LEVEL_XP = 350;
+  const ACHIEVEMENTS = [
+    {id:'first_game',icon:'🎲',title:'Erste Schritte',desc:'Beende deine erste Solo-Partie.',target:1,metric:p=>p.games},
+    {id:'first_win',icon:'🏆',title:'KI-Bezwinger',desc:'Gewinne erstmals im Solo-Modus.',target:1,metric:p=>p.wins},
+    {id:'score_80',icon:'⚡',title:'Auf Kurs',desc:'Erreiche mindestens 80 Punkte.',target:80,metric:p=>p.bestScore},
+    {id:'score_120',icon:'💎',title:'Dreistellig Deluxe',desc:'Erreiche mindestens 120 Punkte.',target:120,metric:p=>p.bestScore},
+    {id:'score_150',icon:'👑',title:'Dice Legend',desc:'Erreiche mindestens 150 Punkte.',target:150,metric:p=>p.bestScore},
+    {id:'perfect',icon:'✨',title:'Makellos',desc:'Gewinne eine Partie ohne Fehlwurf.',target:1,metric:p=>p.perfectWins},
+    {id:'hard_win',icon:'🧠',title:'Mastermind',desc:'Besiege die KI auf „Knifflig“.',target:1,metric:p=>p.hardWins},
+    {id:'streak_3',icon:'🔥',title:'On Fire',desc:'Gewinne drei Solo-Partien in Folge.',target:3,metric:p=>p.bestWinStreak},
+    {id:'games_10',icon:'🎖️',title:'Stammspieler',desc:'Beende zehn Solo-Partien.',target:10,metric:p=>p.games},
+    {id:'wins_10',icon:'🥇',title:'Champion',desc:'Sammle zehn Solo-Siege.',target:10,metric:p=>p.wins},
+    {id:'marks_250',icon:'✖️',title:'Kreuzmeister',desc:'Setze insgesamt 250 Markierungen.',target:250,metric:p=>p.totalMarks},
+    {id:'rows_20',icon:'🔒',title:'Schliessfach',desc:'Schliesse insgesamt 20 Farbreihen.',target:20,metric:p=>p.rowsClosed}
+  ];
+  const app = document.getElementById('app');
+  const $ = id => document.getElementById(id);
+  const els = {
+    startScreen:$('startScreen'), gameScreen:$('gameScreen'), soloSetup:$('soloSetup'), passSetup:$('passSetup'),
+    soloName:$('soloName'), aiCount:$('aiCount'), difficulty:$('difficulty'), humanCount:$('humanCount'), privacyToggle:$('privacyToggle'), nameFields:$('nameFields'), soundToggle:$('soundToggle'), hapticsToggle:$('hapticsToggle'),
+    newGameBtn:$('newGameBtn'), continueBtn:$('continueBtn'), playersStrip:$('playersStrip'), diceGrid:$('diceGrid'), neutralSum:$('neutralSum'),
+    phaseKicker:$('phaseKicker'), phaseTitle:$('phaseTitle'), phaseHelp:$('phaseHelp'), activeName:$('activeName'), boardName:$('boardName'), boardHint:$('boardHint'), boardScore:$('boardScore'),
+    rows:$('rows'), misses:$('misses'), rollBtn:$('rollBtn'), passBtn:$('passBtn'), undoBtn:$('undoBtn'), logList:$('logList'),
+    rulesModal:$('rulesModal'), resultModal:$('resultModal'), results:$('results'), resultTitle:$('resultTitle'), resultText:$('resultText'),
+    privacyScreen:$('privacyScreen'), privacyTitle:$('privacyTitle'), privacyText:$('privacyText'), privacyContinueBtn:$('privacyContinueBtn'), toast:$('toast'),
+    soloHub:$('soloHub'), careerLevel:$('careerLevel'), careerRankLabel:$('careerRankLabel'), careerBest:$('careerBest'), careerXpFill:$('careerXpFill'), careerXpText:$('careerXpText'), careerNextText:$('careerNextText'), careerWins:$('careerWins'), careerGames:$('careerGames'), careerAchievements:$('careerAchievements'),
+    tutorialModal:$('tutorialModal'), tutorialVisual:$('tutorialVisual'), tutorialTitle:$('tutorialTitle'), tutorialText:$('tutorialText'), tutorialProgress:$('tutorialProgress'), tutorialBackBtn:$('tutorialBackBtn'), tutorialNextBtn:$('tutorialNextBtn'), tutorialSkipBtn:$('tutorialSkipBtn'),
+    achievementsModal:$('achievementsModal'), achievementSummary:$('achievementSummary'), achievementGrid:$('achievementGrid'), highscoresModal:$('highscoresModal'), scoreList:$('scoreList'), resultExtras:$('resultExtras')
+  };
+
+  let setupMode = 'solo';
+  let game = null;
+  let lastSnapshot = null;
+  let toastTimer = null;
+  let tutorialIndex = 0;
+  let rollingPreview = null;
+  let rollingTimer = null;
+  let rollFinishTimer = null;
+  let diceElements = null;
+  let audioContext = null;
+  const TUTORIAL_STEPS = [
+    {icon:'🎲',title:'Alle Würfel ins Spiel',text:'Der aktive Spieler würfelt zwei weisse und vier farbige Würfel. Geschlossene Farben werden später nicht mehr gewürfelt.',visual:'<div class="tutorial-icon">🎲</div>'},
+    {icon:'⚪',title:'Die neutrale Summe gilt für alle',text:'Addiere die beiden weissen Würfel. Jeder Spieler darf diese Zahl in genau einer passenden Farbreihe markieren – oder passen.',visual:'<div class="mini-dice"><div class="mini-die">3</div><div class="mini-plus">+</div><div class="mini-die">4</div><div class="mini-plus">= 7</div></div>'},
+    {icon:'🎨',title:'Der aktive Spieler kombiniert',text:'Danach darf nur der aktive Spieler einen weissen Würfel mit einem farbigen Würfel addieren. Diese Zahl gehört in die entsprechende Farbreihe.',visual:'<div class="mini-dice"><div class="mini-die">4</div><div class="mini-plus">+</div><div class="mini-die color">6</div><div class="mini-plus">= 10</div></div>'},
+    {icon:'➡️',title:'Immer von links nach rechts',text:'Du darfst Felder überspringen, aber niemals zurückgehen. Übersprungene Zahlen bleiben für den Rest der Partie gesperrt.',visual:'<div class="mini-row"><div class="mini-cell done">2</div><div class="mini-cell skip">3</div><div class="mini-cell skip">4</div><div class="mini-cell done">5</div><div class="mini-cell">6</div><div class="mini-cell">7</div></div>'},
+    {icon:'🔒',title:'Reihen clever schliessen',text:'Das letzte Feld einer Reihe wird erst nach mindestens sechs Markierungen verfügbar. Eine geschlossene Reihe zählt einen Bonus und nimmt den Farbwürfel aus dem Spiel.',visual:'<div class="mini-row"><div class="mini-cell done">7</div><div class="mini-cell done">8</div><div class="mini-cell done">9</div><div class="mini-cell done">10</div><div class="mini-cell done">11</div><div class="mini-cell done">12</div><div class="mini-lock">🔒</div></div>'},
+    {icon:'🏆',title:'Mehr Kreuze, viel mehr Punkte',text:'Die Punkte einer Reihe steigen überproportional. Vier Fehlwürfe oder zwei geschlossene Reihen beenden die Partie. Im Solo-Modus sammelst du zusätzlich XP, Highscores und Achievements.',visual:'<div class="tutorial-icon">🏆</div>'}
+  ];
+
+  function defaultProfile(){return {games:0,wins:0,totalScore:0,bestScore:0,totalMarks:0,rowsClosed:0,perfectWins:0,hardWins:0,winStreak:0,bestWinStreak:0,achievements:[],lastName:'Spieler'};}
+  function loadProfile(){try{return {...defaultProfile(),...(JSON.parse(localStorage.getItem(PROFILE_KEY))||{})};}catch{return defaultProfile();}}
+  function saveProfile(profile){localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));}
+  function loadScores(){try{const v=JSON.parse(localStorage.getItem(SCORES_KEY));return Array.isArray(v)?v:[];}catch{return [];}}
+  function saveScores(scores){localStorage.setItem(SCORES_KEY,JSON.stringify(scores.slice(0,20)));}
+  function profileXp(p){return p.games*35+p.wins*80+p.totalMarks*2+(p.achievements||[]).length*100;}
+  function levelInfo(p){const xp=profileXp(p),level=Math.floor(xp/LEVEL_XP)+1,within=xp%LEVEL_XP;return {xp,level,within,pct:(within/LEVEL_XP)*100,next:LEVEL_XP-within};}
+  function rankLabel(level){return level>=10?'Dice Legend':level>=7?'Grandmaster':level>=5?'Strategist':level>=3?'Contender':'Rookie';}
+  function achievementProgress(a,p){return Math.min(a.target,Number(a.metric(p))||0);}
+  function evaluateAchievements(profile){
+    const newly=[]; profile.achievements=profile.achievements||[];
+    ACHIEVEMENTS.forEach(a=>{if(!profile.achievements.includes(a.id)&&achievementProgress(a,profile)>=a.target){profile.achievements.push(a.id);newly.push(a);}});
+    return newly;
+  }
+
+  function newPlayer(name, isAI=false, aiLevel='normal'){
+    return {name:name.trim() || 'Spieler', isAI, aiLevel, rows:{red:[],yellow:[],green:[],blue:[]}, misses:0};
+  }
+
+  function createGame(players, mode, privacy){
+    return {
+      version:1, mode, privacy, players, activeIndex:0, viewPlayerIndex:0, turn:1, phase:'awaitRoll',
+      dice:{w1:null,w2:null,red:null,yellow:null,green:null,blue:null}, closedRows:[], responderQueue:[], responderCursor:0,
+      activeMarkedNeutral:false, activeMarkedColor:false, log:['Die Partie beginnt.'], gameOver:false, pendingPrivacy:null,
+      startedAt:Date.now(), statsRecorded:false
+    };
+  }
+
+  function saveGame(){ if(game && !game.gameOver) localStorage.setItem(SAVE_KEY, JSON.stringify(game)); updateContinue(); }
+  function clearSave(){ localStorage.removeItem(SAVE_KEY); updateContinue(); }
+  function updateContinue(){ els.continueBtn.hidden = !localStorage.getItem(SAVE_KEY); }
+  function deepCopy(obj){ return JSON.parse(JSON.stringify(obj)); }
+
+  function setTheme(theme){
+    app.dataset.theme=theme;
+    document.documentElement.dataset.theme=theme;
+    document.body.dataset.theme=theme;
+    document.documentElement.style.colorScheme=theme;
+    localStorage.setItem(THEME_KEY,theme);
+    $('themeBtn').textContent=theme==='dark'?'☀':'☾';
+    const meta=document.querySelector('meta[name="theme-color"]');
+    if(meta) meta.setAttribute('content',theme==='dark'?'#050b16':'#eef2f7');
+  }
+  setTheme(localStorage.getItem(THEME_KEY)||'light');
+
+  function settingEnabled(key){ return localStorage.getItem(key)!=='off'; }
+  function unlockAudio(){
+    if(!settingEnabled(SOUND_KEY)) return null;
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(!AudioCtx) return null;
+    if(!audioContext) audioContext=new AudioCtx();
+    if(audioContext.state==='suspended') audioContext.resume().catch(()=>{});
+    return audioContext;
+  }
+  function tone(freq,duration=0.08,type='sine',gain=0.035,delay=0,slideTo=null){
+    const ctx=unlockAudio(); if(!ctx) return;
+    const start=ctx.currentTime+delay,osc=ctx.createOscillator(),amp=ctx.createGain();
+    osc.type=type; osc.frequency.setValueAtTime(freq,start);
+    if(slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo),start+duration);
+    amp.gain.setValueAtTime(0.0001,start); amp.gain.exponentialRampToValueAtTime(gain,start+0.008); amp.gain.exponentialRampToValueAtTime(0.0001,start+duration);
+    osc.connect(amp); amp.connect(ctx.destination); osc.start(start); osc.stop(start+duration+0.02);
+  }
+  function playSfx(kind){
+    if(!settingEnabled(SOUND_KEY)) return;
+    if(kind==='roll'){[[155,0],[205,.07],[175,.14],[245,.21],[190,.28]].forEach(([f,d],i)=>tone(f,.055,'triangle',.022,d,f+35+i*8));}
+    else if(kind==='mark'){tone(430,.07,'sine',.035,0,620);tone(720,.055,'sine',.02,.055);}
+    else if(kind==='close'){tone(440,.09,'triangle',.035,0);tone(660,.1,'triangle',.035,.08);tone(880,.14,'triangle',.04,.17);}
+    else if(kind==='miss'){tone(190,.18,'sawtooth',.03,0,95);}
+    else if(kind==='win'){[523,659,784,1047].forEach((f,i)=>tone(f,.18,'triangle',.035,i*.1));}
+    else if(kind==='tap'){tone(520,.035,'sine',.014);}
+  }
+  function vibrate(pattern){ if(settingEnabled(HAPTICS_KEY)&&navigator.vibrate) navigator.vibrate(pattern); }
+  function feedback(kind){
+    playSfx(kind);
+    const patterns={roll:[18,24,18],mark:16,close:[20,30,45],miss:[55,35,75],win:[20,25,20,25,80],tap:8};
+    if(patterns[kind]!==undefined) vibrate(patterns[kind]);
+  }
+  document.addEventListener('pointerdown',unlockAudio,{passive:true});
+
+  function showScreen(screen){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); screen.classList.add('active'); if(screen===els.startScreen)renderHomeMeta(); window.scrollTo({top:0,behavior:'instant'}); }
+
+  function renderHomeMeta(){
+    const p=loadProfile(),li=levelInfo(p);
+    els.careerLevel.textContent=li.level; els.careerRankLabel.textContent=rankLabel(li.level); els.careerBest.textContent=p.bestScore;
+    els.careerXpFill.style.width=`${li.pct}%`; els.careerXpText.textContent=`${li.xp} XP`; els.careerNextText.textContent=`${li.next} bis Level ${li.level+1}`;
+    els.careerWins.textContent=p.wins; els.careerGames.textContent=p.games; els.careerAchievements.textContent=`${(p.achievements||[]).length}/${ACHIEVEMENTS.length}`;
+    if(document.activeElement!==els.soloName && els.soloName.value==='Spieler' && p.lastName) els.soloName.value=p.lastName;
+  }
+
+  function buildNameFields(){
+    const count=Number(els.humanCount.value); els.nameFields.innerHTML='';
+    for(let i=0;i<count;i++){
+      const d=document.createElement('div'); d.innerHTML=`<label for="pname${i}">Spieler ${i+1}</label><input id="pname${i}" maxlength="14" value="Spieler ${i+1}">`; els.nameFields.appendChild(d);
+    }
+  }
+  buildNameFields();
+  els.soundToggle.value=localStorage.getItem(SOUND_KEY)||'on';
+  els.hapticsToggle.value=localStorage.getItem(HAPTICS_KEY)||'on';
+  if(!navigator.vibrate){ els.hapticsToggle.value='off'; els.hapticsToggle.disabled=true; els.hapticsToggle.title='Vibration wird auf diesem Gerät nicht unterstützt.'; }
+  els.soundToggle.addEventListener('change',()=>{localStorage.setItem(SOUND_KEY,els.soundToggle.value);if(els.soundToggle.value==='on'){unlockAudio();feedback('mark');}});
+  els.hapticsToggle.addEventListener('change',()=>{localStorage.setItem(HAPTICS_KEY,els.hapticsToggle.value);if(els.hapticsToggle.value==='on')vibrate(20);});
+
+  document.querySelectorAll('.mode-card').forEach(btn=>btn.addEventListener('click',()=>{
+    feedback('tap');
+    setupMode=btn.dataset.mode; document.querySelectorAll('.mode-card').forEach(b=>b.classList.toggle('selected',b===btn));
+    els.soloSetup.hidden=setupMode!=='solo'; els.passSetup.hidden=setupMode!=='pass'; els.soloHub.hidden=setupMode!=='solo';
+  }));
+  els.humanCount.addEventListener('change',buildNameFields);
+
+  function startNewGame(){
+    let players=[];
+    if(setupMode==='solo'){
+      players.push(newPlayer(els.soloName.value,false));
+      const names=['Milo','Nova','Pixel'];
+      for(let i=0;i<Number(els.aiCount.value);i++) players.push(newPlayer(names[i],true,els.difficulty.value));
+      game=createGame(players,'solo',false);
+    }else{
+      const count=Number(els.humanCount.value);
+      for(let i=0;i<count;i++) players.push(newPlayer(($(`pname${i}`)||{}).value||`Spieler ${i+1}`,false));
+      game=createGame(players,'pass',els.privacyToggle.value==='on');
+    }
+    if(setupMode==='solo'){const profile=loadProfile();profile.lastName=players[0].name;saveProfile(profile);}
+    lastSnapshot=null; saveGame(); showScreen(els.gameScreen); render();
+    if(!localStorage.getItem(TUTORIAL_KEY)) setTimeout(()=>openTutorial(0),180);
+  }
+
+  function continueGame(){
+    try{ game=JSON.parse(localStorage.getItem(SAVE_KEY)); if(!game) return; showScreen(els.gameScreen); render(); maybeAutoAdvance(); }
+    catch{ clearSave(); toast('Der Spielstand war beschädigt und wurde entfernt.'); }
+  }
+
+  function rollDie(){ return Math.floor(Math.random()*6)+1; }
+  function activePlayer(){ return game.players[game.activeIndex]; }
+  function viewedPlayer(){ return game.players[game.viewPlayerIndex]; }
+  function rowDef(id){ return ROWS.find(r=>r.id===id); }
+
+  function scorePlayer(p){
+    let score=0;
+    for(const row of ROWS){
+      const n=p.rows[row.id].length + (game.closedRows.includes(row.id) && p.rows[row.id].includes(10) ? 1 : 0);
+      score += n*(n+1)/2;
+    }
+    return score - p.misses*5;
+  }
+
+  function lastMarkedIndex(player,rowId){ const marks=player.rows[rowId]; return marks.length?Math.max(...marks):-1; }
+  function canMark(player,rowId,value){
+    if(game.closedRows.includes(rowId)) return false;
+    const row=rowDef(rowId), idx=row.nums.indexOf(value); if(idx<0) return false;
+    if(idx<=lastMarkedIndex(player,rowId)) return false;
+    if(idx===10 && player.rows[rowId].length<6) return false;
+    return true;
+  }
+
+  function availableNeutralOptions(player){
+    const sum=game.dice.w1+game.dice.w2;
+    return ROWS.filter(r=>canMark(player,r.id,sum)).map(r=>({rowId:r.id,value:sum,index:r.nums.indexOf(sum),type:'neutral'}));
+  }
+
+  function availableColorOptions(player){
+    const out=[];
+    for(const r of ROWS){
+      if(game.closedRows.includes(r.id)) continue;
+      for(const white of ['w1','w2']){
+        const value=game.dice[white]+game.dice[r.id];
+        if(canMark(player,r.id,value)) out.push({rowId:r.id,value,index:r.nums.indexOf(value),white,type:'color'});
+      }
+    }
+    const seen=new Set(); return out.filter(o=>{const k=o.rowId+':'+o.value;if(seen.has(k))return false;seen.add(k);return true;});
+  }
+
+  function mark(playerIndex,rowId,value,type){
+    const p=game.players[playerIndex]; if(!canMark(p,rowId,value)) return false;
+    const idx=rowDef(rowId).nums.indexOf(value); p.rows[rowId].push(idx); p.rows[rowId].sort((a,b)=>a-b);
+    const closedNow=idx===10 && !game.closedRows.includes(rowId);
+    if(closedNow){
+      game.closedRows.push(rowId); game.log.unshift(`${p.name} schliesst die ${colorName(rowId)} Reihe.`);
+    }else game.log.unshift(`${p.name} markiert ${value} in ${colorName(rowId)}.`);
+    feedback(closedNow?'close':'mark');
+    if(playerIndex===game.activeIndex){ if(type==='neutral')game.activeMarkedNeutral=true; if(type==='color')game.activeMarkedColor=true; }
+    lastSnapshot=null; saveGame(); render();
+    if(checkGameEnd()) return true;
+    if(game.phase==='neutral') advanceResponder();
+    else if(game.phase==='color') finishTurn();
+    return true;
+  }
+
+  function colorName(id){ return ({red:'Rot',yellow:'Gelb',green:'Grün',blue:'Blau'})[id]; }
+
+  function startRoll(){
+    if(!game || game.phase!=='awaitRoll' || activePlayer().isAI) return;
+    executeRoll();
+  }
+
+  function executeRoll(){
+    if(!game || game.phase!=='awaitRoll') return;
+    lastSnapshot=deepCopy(game);
+    els.rollBtn.disabled=true;
+    els.passBtn.disabled=true;
+    els.undoBtn.disabled=true;
+    feedback('roll');
+    startDiceAnimation();
+    if(rollFinishTimer) clearTimeout(rollFinishTimer);
+    rollFinishTimer=setTimeout(()=>{
+      rollFinishTimer=null;
+      game.dice.w1=rollDie(); game.dice.w2=rollDie();
+      for(const r of ROWS) game.dice[r.id]=game.closedRows.includes(r.id)?null:rollDie();
+      game.activeMarkedNeutral=false; game.activeMarkedColor=false; game.phase='neutral';
+      game.responderQueue=game.players.map((_,i)=>i); game.responderCursor=0;
+      game.log.unshift(`${activePlayer().name} würfelt ${game.dice.w1 + game.dice.w2} als neutrale Summe.`);
+      stopDiceAnimation(false);
+      renderDice();
+      saveGame(); processResponderQueue();
+    },760);
+  }
+
+  function processResponderQueue(){
+    if(!game || game.phase!=='neutral') return;
+    if(checkGameEnd()) return;
+    if(game.responderCursor>=game.responderQueue.length){ beginColorPhase(); return; }
+    const idx=game.responderQueue[game.responderCursor], p=game.players[idx];
+    game.viewPlayerIndex=idx;
+    if(p.isAI){
+      const choice=chooseAI(p,availableNeutralOptions(p),'neutral');
+      if(choice) markAI(idx,choice,'neutral'); else { game.responderCursor++; processResponderQueue(); }
+      return;
+    }
+    if(game.mode==='pass' && game.privacy && idx!==game.activeIndex){
+      requestPrivacy(idx,()=>{render();});
+    }else render();
+    const opts=availableNeutralOptions(p);
+    if(!opts.length){ toast(`${p.name} hat keine passende neutrale Zahl.`); setTimeout(()=>advanceResponder(),420); }
+  }
+
+  function advanceResponder(){ if(!game || game.phase!=='neutral') return; game.responderCursor++; saveGame(); processResponderQueue(); }
+
+  function beginColorPhase(){
+    game.phase='color'; game.viewPlayerIndex=game.activeIndex;
+    const p=activePlayer();
+    if(p.isAI){
+      const choice=chooseAI(p,availableColorOptions(p),'color');
+      setTimeout(()=>{ if(choice) markAI(game.activeIndex,choice,'color'); else finishTurn(); },380);
+    }else{
+      if(game.mode==='pass' && game.privacy) requestPrivacy(game.activeIndex,()=>render()); else render();
+      if(!availableColorOptions(p).length){ toast('Keine farbige Kombination möglich.'); setTimeout(()=>finishTurn(),500); }
+    }
+  }
+
+  function markAI(idx,choice,type){
+    setTimeout(()=>{
+      const p=game.players[idx];
+      if(!canMark(p,choice.rowId,choice.value)){ if(type==='neutral'){game.responderCursor++;processResponderQueue();}else finishTurn(); return; }
+      const cellIdx=rowDef(choice.rowId).nums.indexOf(choice.value); p.rows[choice.rowId].push(cellIdx); p.rows[choice.rowId].sort((a,b)=>a-b);
+      const closedNow=cellIdx===10 && !game.closedRows.includes(choice.rowId);
+      if(closedNow){ game.closedRows.push(choice.rowId); game.log.unshift(`${p.name} schliesst die ${colorName(choice.rowId)} Reihe.`); }
+      else game.log.unshift(`${p.name} markiert ${choice.value} in ${colorName(choice.rowId)}.`);
+      feedback(closedNow?'close':'mark');
+      if(idx===game.activeIndex){ if(type==='neutral')game.activeMarkedNeutral=true; else game.activeMarkedColor=true; }
+      saveGame(); render();
+      if(checkGameEnd()) return;
+      if(type==='neutral'){ game.responderCursor++; processResponderQueue(); } else finishTurn();
+    },260);
+  }
+
+  function chooseAI(player,options,type){
+    if(!options.length) return null;
+    const level=player.aiLevel||'normal';
+    const scored=options.map(o=>{
+      const last=lastMarkedIndex(player,o.rowId), gap=o.index-last-1, marks=player.rows[o.rowId].length;
+      let score=20-gap*3 + o.index*.65 + marks*.8;
+      if(o.index===10) score+=22;
+      if(gap>4) score-=level==='easy'?3:9;
+      score+=Math.random()*(level==='easy'?12:level==='hard'?3:7);
+      return {...o,score,gap};
+    }).sort((a,b)=>b.score-a.score);
+    const best=scored[0];
+    const skipChance=level==='easy'?.23:level==='hard'?.05:.12;
+    if(best.gap>5 && Math.random()<skipChance+.18) return null;
+    if(type==='neutral' && Math.random()<skipChance) return null;
+    return best;
+  }
+
+  function passCurrent(){
+    if(!game) return;
+    if(game.phase==='neutral') advanceResponder();
+    else if(game.phase==='color') finishTurn();
+  }
+
+  function finishTurn(){
+    if(!game || game.phase!=='color') return;
+    const p=activePlayer();
+    if(!game.activeMarkedNeutral && !game.activeMarkedColor){ p.misses++; game.log.unshift(`${p.name} erhält einen Fehlwurf (−5 Punkte).`); feedback('miss'); }
+    if(checkGameEnd()) return;
+    game.activeIndex=(game.activeIndex+1)%game.players.length;
+    if(game.activeIndex===0) game.turn++;
+    game.viewPlayerIndex=game.activeIndex; game.phase='awaitRoll'; game.dice={w1:null,w2:null,red:null,yellow:null,green:null,blue:null};
+    game.activeMarkedNeutral=false; game.activeMarkedColor=false; game.responderQueue=[]; game.responderCursor=0;
+    saveGame();
+    if(game.mode==='pass' && game.privacy) requestPrivacy(game.activeIndex,()=>render()); else render();
+    maybeAutoAdvance();
+  }
+
+  function checkGameEnd(){
+    if(game.closedRows.length>=2 || game.players.some(p=>p.misses>=4)){
+      game.gameOver=true; clearSave(); render(); setTimeout(showResults,450); return true;
+    }
+    return false;
+  }
+
+  function recordSoloResult(ranking){
+    if(game.mode!=='solo' || game.statsRecorded) return {newAchievements:[],isBest:false,won:false};
+    const humanIndex=game.players.findIndex(p=>!p.isAI),human=game.players[humanIndex];
+    const humanRank=ranking.findIndex(r=>r.i===humanIndex),won=humanRank===0,score=scorePlayer(human),marks=totalMarks(human);
+    const rowsClosed=ROWS.filter(r=>human.rows[r.id].includes(10)).length;
+    const level=(game.players.find(p=>p.isAI)||{}).aiLevel||'normal';
+    const profile=loadProfile(),previousBest=profile.bestScore;
+    profile.games++; profile.totalScore+=score; profile.totalMarks+=marks; profile.rowsClosed+=rowsClosed; profile.lastName=human.name;
+    profile.bestScore=Math.max(profile.bestScore,score);
+    if(won){profile.wins++;profile.winStreak++;profile.bestWinStreak=Math.max(profile.bestWinStreak,profile.winStreak);if(human.misses===0)profile.perfectWins++;if(level==='hard')profile.hardWins++;}
+    else profile.winStreak=0;
+    const newAchievements=evaluateAchievements(profile); saveProfile(profile);
+    const scores=loadScores();
+    scores.push({name:human.name,score,won,difficulty:level,aiCount:game.players.filter(p=>p.isAI).length,date:new Date().toISOString(),marks,misses:human.misses});
+    scores.sort((a,b)=>b.score-a.score || Number(b.won)-Number(a.won) || new Date(b.date)-new Date(a.date)); saveScores(scores);
+    game.statsRecorded=true;
+    return {newAchievements,isBest:score>previousBest,won,score,rank:humanRank+1};
+  }
+
+  function openTutorial(index=0){tutorialIndex=Math.max(0,Math.min(TUTORIAL_STEPS.length-1,index));els.tutorialModal.classList.add('show');renderTutorial();}
+  function closeTutorial(markSeen=true){els.tutorialModal.classList.remove('show');if(markSeen)localStorage.setItem(TUTORIAL_KEY,'1');}
+  function renderTutorial(){
+    const step=TUTORIAL_STEPS[tutorialIndex];els.tutorialVisual.innerHTML=step.visual;els.tutorialTitle.textContent=step.title;els.tutorialText.textContent=step.text;
+    els.tutorialProgress.innerHTML=TUTORIAL_STEPS.map((_,i)=>`<span class="tutorial-dot${i===tutorialIndex?' active':''}"></span>`).join('');
+    els.tutorialBackBtn.disabled=tutorialIndex===0;els.tutorialNextBtn.textContent=tutorialIndex===TUTORIAL_STEPS.length-1?'Los geht’s':'Weiter';
+  }
+
+  function openAchievements(){renderAchievements();els.achievementsModal.classList.add('show');}
+  function renderAchievements(){
+    const p=loadProfile(),li=levelInfo(p),unlocked=new Set(p.achievements||[]);
+    els.achievementSummary.innerHTML=`<div class="summary-tile"><strong>${unlocked.size}/${ACHIEVEMENTS.length}</strong><span>Freigeschaltet</span></div><div class="summary-tile"><strong>Level ${li.level}</strong><span>${escapeHtml(rankLabel(li.level))}</span></div><div class="summary-tile"><strong>${p.wins}</strong><span>Solo-Siege</span></div>`;
+    els.achievementGrid.innerHTML='';
+    ACHIEVEMENTS.forEach(a=>{const current=achievementProgress(a,p),done=unlocked.has(a.id),pct=Math.min(100,current/a.target*100),d=document.createElement('div');d.className='achievement-item'+(done?' unlocked':'');d.innerHTML=`<div class="achievement-icon">${a.icon}</div><div><h4>${escapeHtml(a.title)} ${done?'✓':''}</h4><p>${escapeHtml(a.desc)}</p><div class="achievement-progress"><span style="width:${pct}%"></span></div><div class="achievement-count">${current} / ${a.target}</div></div>`;els.achievementGrid.appendChild(d);});
+  }
+
+  function difficultyLabel(level){return ({easy:'Locker',normal:'Ausgeglichen',hard:'Knifflig'})[level]||'Ausgeglichen';}
+  function openHighscores(){renderHighscores();els.highscoresModal.classList.add('show');}
+  function renderHighscores(){
+    const scores=loadScores().slice(0,10);els.scoreList.innerHTML='';
+    if(!scores.length){els.scoreList.innerHTML='<div class="empty-state"><div>★</div>Noch kein Solo-Ergebnis. Deine erste beendete Partie eröffnet die Rangliste.</div>';return;}
+    scores.forEach((s,i)=>{const d=document.createElement('div'),date=new Intl.DateTimeFormat('de-CH',{day:'2-digit',month:'2-digit',year:'2-digit'}).format(new Date(s.date));d.className='score-entry'+(i<3?' top':'');d.innerHTML=`<div class="score-place">${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</div><div><div class="score-name">${escapeHtml(s.name)} ${s.won?'· Sieg':'· Niederlage'}</div><div class="score-meta">${escapeHtml(difficultyLabel(s.difficulty))} · ${s.aiCount} KI · ${s.marks} Kreuze · ${date}</div></div><div class="score-value">${s.score}<small>PUNKTE</small></div>`;els.scoreList.appendChild(d);});
+  }
+
+  function showResults(){
+    const ranking=game.players.map((p,i)=>({i,p,score:scorePlayer(p)})).sort((a,b)=>b.score-a.score);
+    const career=recordSoloResult(ranking);
+    els.results.innerHTML=''; els.resultExtras.innerHTML='';
+    ranking.forEach((r,idx)=>{
+      const row=document.createElement('div'); row.className='result-row'+(idx===0?' winner':'');
+      row.innerHTML=`<div class="place">${idx===0?'🏆':idx+1}</div><div><div class="result-name">${escapeHtml(r.p.name)}</div><div class="result-detail">${totalMarks(r.p)} Markierungen · ${r.p.misses} Fehlwürfe</div></div><div class="result-score">${r.score}</div>`;
+      els.results.appendChild(row);
+    });
+    const human=ranking.find(r=>!r.p.isAI), won=ranking[0]===human;
+    els.resultTitle.textContent=ranking.length===1?'Partie beendet':`${ranking[0].p.name} gewinnt!`;
+    els.resultText.textContent=game.mode==='solo'?(won?'Stark gespielt – die KI wurde geschlagen.':'Knapp daneben. Die nächste Partie gehört dir.'):'Danke fürs Spielen. Revanche?';
+    if(game.mode==='solo'){
+      let html=career.isBest?'<div class="result-banner">🚀 Neuer persönlicher Bestscore! Dein Resultat wurde in der Solo-Rangliste gespeichert.</div>':'<div class="result-banner">★ Ergebnis gespeichert · XP und Achievement-Fortschritt wurden aktualisiert.</div>';
+      if(career.newAchievements.length)html+=`<div class="new-achievements">${career.newAchievements.map(a=>`<div class="new-badge"><span>${a.icon}</span>${escapeHtml(a.title)}</div>`).join('')}</div>`;
+      els.resultExtras.innerHTML=html; renderHomeMeta();
+    }
+    els.resultModal.classList.add('show');
+    feedback('win');
+  }
+
+  function totalMarks(p){ return ROWS.reduce((s,r)=>s+p.rows[r.id].length,0); }
+
+  function maybeAutoAdvance(){
+    if(!game || game.gameOver) return;
+    if(game.phase==='awaitRoll' && activePlayer().isAI){
+      els.rollBtn.disabled=true; render(); setTimeout(executeRoll,600);
+    }
+  }
+
+  function requestPrivacy(playerIndex,callback){
+    if(!game.privacy){callback();return;}
+    game.pendingPrivacy={playerIndex};
+    els.privacyTitle.textContent=`${game.players[playerIndex].name} ist dran`;
+    els.privacyText.textContent='Gib das Gerät weiter. Das Zahlenblatt wird erst nach Bestätigung angezeigt.';
+    els.privacyScreen.classList.add('show');
+    els.privacyContinueBtn.onclick=()=>{els.privacyScreen.classList.remove('show');game.pendingPrivacy=null;callback();};
+  }
+
+  function render(){
+    if(!game) return;
+    renderPlayers(); renderDice(); renderBoard(); renderPhase(); renderLog();
+  }
+
+  function renderPlayers(){
+    els.playersStrip.innerHTML='';
+    game.players.forEach((p,i)=>{
+      const d=document.createElement('div'); d.className='player-chip'+(i===game.activeIndex?' active':'');
+      d.innerHTML=`<div class="chip-top"><div class="chip-name">${p.isAI?'🤖 ':''}${escapeHtml(p.name)}</div><div class="chip-score">${scorePlayer(p)}</div></div><div class="chip-sub">${totalMarks(p)} Kreuze · ${p.misses}/4 Fehler</div>`;
+      d.addEventListener('click',()=>{ if(game.phase==='awaitRoll' || i===game.viewPlayerIndex){game.viewPlayerIndex=i;renderBoard();} });
+      els.playersStrip.appendChild(d);
+    });
+  }
+
+  function randomRollPreview(){
+    const preview={w1:rollDie(),w2:rollDie()};
+    for(const row of ROWS) preview[row.id]=game && game.closedRows.includes(row.id)?null:rollDie();
+    return preview;
+  }
+
+  function ensureDiceElements(){
+    if(diceElements && diceElements.every(item=>item.el.isConnected)) return;
+    els.diceGrid.innerHTML='';
+    diceElements=[['w1','white'],['w2','white'],['red','red'],['yellow','yellow'],['green','green'],['blue','blue']].map(([key,color])=>{
+      const el=document.createElement('div'); el.className=`die ${color}`; els.diceGrid.appendChild(el); return {key,color,el};
+    });
+  }
+
+  function startDiceAnimation(){
+    stopDiceAnimation(false);
+    ensureDiceElements();
+    rollingPreview=randomRollPreview();
+    renderDice();
+    rollingTimer=setInterval(()=>{rollingPreview=randomRollPreview();renderDice();},115);
+  }
+
+  function stopDiceAnimation(shouldRender=true){
+    if(rollingTimer){ clearInterval(rollingTimer); rollingTimer=null; }
+    rollingPreview=null;
+    if(shouldRender) renderDice();
+  }
+
+  function renderDice(){
+    ensureDiceElements();
+    const source=rollingPreview||game.dice;
+    for(const item of diceElements){
+      const closed=item.key!=='w1'&&item.key!=='w2'&&game.closedRows.includes(item.key);
+      const val=source[item.key];
+      item.el.className=`die ${item.color}${closed?' closed':''}${rollingPreview && !closed?' rolling':''}`;
+      item.el.textContent=closed?'–':(val??'–');
+    }
+    els.neutralSum.textContent=(source.w1&&source.w2)?source.w1+source.w2:'–';
+  }
+
+  function renderBoard(){
+    const p=viewedPlayer(); els.boardName.textContent=p.name; els.boardScore.textContent=scorePlayer(p);
+    els.boardHint.textContent=p.isAI?'KI-Zahlenblatt':(game.viewPlayerIndex===game.activeIndex?'Aktives Zahlenblatt':'Zahlenblatt ansehen');
+    els.rows.innerHTML='';
+    const options=game.phase==='neutral'&&game.viewPlayerIndex===game.responderQueue[game.responderCursor]?availableNeutralOptions(p):game.phase==='color'&&game.viewPlayerIndex===game.activeIndex?availableColorOptions(p):[];
+    for(const row of ROWS){
+      const wrap=document.createElement('div'); wrap.className=`number-row row-${row.id}`;
+      const badge=document.createElement('div'); badge.className=`row-badge ${row.color}`; badge.style.background=`var(--${row.color})`; badge.textContent=row.label; wrap.appendChild(badge);
+      const last=lastMarkedIndex(p,row.id);
+      row.nums.forEach((num,idx)=>{
+        const c=document.createElement('button'); c.className='cell'; c.innerHTML=`<span>${num}</span>`;
+        if(p.rows[row.id].includes(idx)) c.classList.add('marked');
+        else if(idx<=last) c.classList.add('blocked');
+        if(game.closedRows.includes(row.id)) c.classList.add('global-locked');
+        const candidate=options.find(o=>o.rowId===row.id&&o.index===idx);
+        if(candidate&&!p.isAI){ c.addEventListener('click',()=>mark(game.viewPlayerIndex,row.id,num,game.phase)); }
+        if(idx===10) c.title='Reihenabschluss';
+        wrap.appendChild(c);
+      });
+      const lock=document.createElement('div'); lock.className='cell lock-edge';
+      if(game.closedRows.includes(row.id)){lock.classList.add('global-locked');lock.textContent='🔒';}
+      else if(p.rows[row.id].length>=6){lock.classList.add('ready');lock.textContent='🔓';}
+      else lock.textContent='🔒';
+      wrap.appendChild(lock); els.rows.appendChild(wrap);
+    }
+    els.misses.innerHTML='<strong>Fehlwürfe · je −5 Punkte</strong>';
+    for(let i=0;i<4;i++){const d=document.createElement('div');d.className='miss-dot'+(i<p.misses?' used':'');d.textContent=i<p.misses?'×':'';els.misses.appendChild(d);}
+  }
+
+  function renderPhase(){
+    const active=activePlayer(); els.activeName.textContent=active.name;
+    els.rollBtn.disabled=true; els.passBtn.disabled=true; els.undoBtn.disabled=!lastSnapshot;
+    if(game.phase==='awaitRoll'){
+      els.phaseKicker.textContent=`Runde ${game.turn}`; els.phaseTitle.textContent=`${active.name} würfelt`;
+      els.phaseHelp.textContent=active.isAI?'Die KI bereitet ihren Wurf vor.':'Starte den Wurf mit allen offenen Würfeln.';
+      els.rollBtn.disabled=active.isAI; els.passBtn.disabled=true;
+    }else if(game.phase==='neutral'){
+      const idx=game.responderQueue[game.responderCursor], p=game.players[idx];
+      els.phaseKicker.textContent='Neutrale Summe'; els.phaseTitle.textContent=`${p?p.name:'–'} entscheidet`;
+      els.phaseHelp.textContent='Wähle die neutrale Summe in genau einer passenden Reihe oder passe.';
+      els.passBtn.disabled=!p||p.isAI; els.passBtn.textContent='Neutrale Summe passen';
+    }else if(game.phase==='color'){
+      els.phaseKicker.textContent='Farbige Kombination'; els.phaseTitle.textContent=`${active.name} kombiniert`;
+      els.phaseHelp.textContent='Wähle einen weissen plus einen farbigen Würfel – oder beende den Zug.';
+      els.passBtn.disabled=active.isAI; els.passBtn.textContent='Zug beenden';
+    }
+  }
+
+  function renderLog(){
+    els.logList.innerHTML=''; game.log.slice(0,18).forEach(txt=>{const d=document.createElement('div');d.className='log-item';d.textContent=txt;els.logList.appendChild(d);});
+  }
+
+  function undo(){
+    if(!lastSnapshot) return; game=deepCopy(lastSnapshot); lastSnapshot=null; saveGame(); render(); toast('Der letzte Wurf wurde zurückgenommen.');
+  }
+
+  function openRules(markSeen=false){ els.rulesModal.classList.add('show'); if(markSeen)localStorage.setItem('diceLinesRulesSeen','1'); }
+  function toast(msg){ clearTimeout(toastTimer); els.toast.textContent=msg; els.toast.classList.add('show'); toastTimer=setTimeout(()=>els.toast.classList.remove('show'),1900); }
+  function escapeHtml(str){ return String(str).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c])); }
+
+  els.newGameBtn.addEventListener('click',()=>{feedback('tap');startNewGame();}); els.continueBtn.addEventListener('click',()=>{feedback('tap');continueGame();});
+  els.rollBtn.addEventListener('click',startRoll); els.passBtn.addEventListener('click',passCurrent); els.undoBtn.addEventListener('click',undo);
+  $('rulesBtn').addEventListener('click',()=>openRules(false)); $('closeRulesBtn').addEventListener('click',()=>els.rulesModal.classList.remove('show'));
+  $('tutorialBtn').addEventListener('click',()=>openTutorial(0));
+  $('achievementsBtn').addEventListener('click',openAchievements); $('careerAchievementsBtn').addEventListener('click',openAchievements);
+  $('highscoresBtn').addEventListener('click',openHighscores); $('careerScoresBtn').addEventListener('click',openHighscores);
+  $('closeTutorialBtn').addEventListener('click',()=>closeTutorial(true));
+  els.tutorialBackBtn.addEventListener('click',()=>{if(tutorialIndex>0){tutorialIndex--;renderTutorial();}});
+  els.tutorialNextBtn.addEventListener('click',()=>{if(tutorialIndex<TUTORIAL_STEPS.length-1){tutorialIndex++;renderTutorial();}else closeTutorial(true);});
+  els.tutorialSkipBtn.addEventListener('click',()=>closeTutorial(true));
+  $('closeAchievementsBtn').addEventListener('click',()=>els.achievementsModal.classList.remove('show'));
+  $('closeHighscoresBtn').addEventListener('click',()=>els.highscoresModal.classList.remove('show'));
+  $('clearScoresBtn').addEventListener('click',()=>{if(confirm('Die lokale Highscore-Liste wirklich löschen?')){localStorage.removeItem(SCORES_KEY);renderHighscores();toast('Highscores wurden zurückgesetzt.');}});
+  $('themeBtn').addEventListener('click',()=>setTheme(app.dataset.theme==='dark'?'light':'dark'));
+  $('saveExitBtn').addEventListener('click',()=>{if(rollingTimer||rollFinishTimer){toast('Der Wurf läuft noch.');return;}saveGame();showScreen(els.startScreen);toast('Spiel gespeichert.');});
+  $('restartBtn').addEventListener('click',()=>{if(rollingTimer||rollFinishTimer){toast('Der Wurf läuft noch.');return;}if(confirm('Aktuelle Partie wirklich neu starten?')){clearSave();showScreen(els.startScreen);} });
+  $('resultHomeBtn').addEventListener('click',()=>{els.resultModal.classList.remove('show');showScreen(els.startScreen);renderHomeMeta();});
+  $('resultAgainBtn').addEventListener('click',()=>{els.resultModal.classList.remove('show');const old=game;game=createGame(old.players.map(p=>newPlayer(p.name,p.isAI,p.aiLevel)),old.mode,old.privacy);saveGame();showScreen(els.gameScreen);render();maybeAutoAdvance();});
+  els.rulesModal.addEventListener('click',e=>{if(e.target===els.rulesModal)els.rulesModal.classList.remove('show');});
+  els.tutorialModal.addEventListener('click',e=>{if(e.target===els.tutorialModal)closeTutorial(true);});
+  els.achievementsModal.addEventListener('click',e=>{if(e.target===els.achievementsModal)els.achievementsModal.classList.remove('show');});
+  els.highscoresModal.addEventListener('click',e=>{if(e.target===els.highscoresModal)els.highscoresModal.classList.remove('show');});
+  window.addEventListener('beforeunload',saveGame);
+
+  if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  updateContinue(); renderHomeMeta();
+})();
+</script>
+</body>
+</html>
